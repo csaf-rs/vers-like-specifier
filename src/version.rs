@@ -10,6 +10,7 @@ use wasm_bindgen::prelude::wasm_bindgen;
 /// A `VersionString` is guaranteed to be non-empty and to contain only characters
 /// allowed by the version-string grammar. See [`Vls`](crate::Vls) for more details on the grammar.
 #[derive(Clone, PartialEq, Eq, Debug, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "String")]
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
 pub struct VersionString(String);
 
@@ -37,6 +38,14 @@ impl VersionString {
     #[wasm_bindgen(js_name = toString)]
     pub fn wasm_to_string(&self) -> String {
         self.to_string()
+    }
+}
+
+impl TryFrom<String> for VersionString {
+    type Error = ConstraintError;
+
+    fn try_from(input: String) -> Result<Self, Self::Error> {
+        input.parse()
     }
 }
 

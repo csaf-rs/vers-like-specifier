@@ -47,10 +47,24 @@ use std::str::FromStr;
 /// assert_eq!(vls.to_string(), ">10.9a|!=10.9c|!=10.9f|<=10.9k");
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "UnvalidatedVls")]
 #[cfg_attr(feature = "wasm", wasm_bindgen)]
 pub struct Vls {
     /// An ordered, `|`-separated list of [`Constraint`] values (always non-empty).
     constraints: Vec<Constraint>,
+}
+
+#[derive(serde::Deserialize)]
+struct UnvalidatedVls {
+    constraints: Vec<Constraint>,
+}
+
+impl TryFrom<UnvalidatedVls> for Vls {
+    type Error = VlsError;
+
+    fn try_from(unvalidated: UnvalidatedVls) -> Result<Self, Self::Error> {
+        Self::from_constraints(unvalidated.constraints)
+    }
 }
 
 /// The result of a containment check performed by [`Vls::contains`].
@@ -90,6 +104,35 @@ impl Vls {
     /// Return the constraints.
     pub fn constraints(&self) -> &[Constraint] {
         &self.constraints
+    }
+
+    /// Validate the invariants shared by parsing and deserialization.
+    fn from_constraints(constraints: Vec<Constraint>) -> Result<Self, VlsError> {
+        if constraints.is_empty() {
+            return Err(VlsError::EmptyInput);
+        }
+
+        // Check for duplicate constraints
+        let mut seen_versions: HashSet<&VersionString> = HashSet::new();
+        let mut duplicate_versions: Option<BTreeSet<String>> = None;
+        for c in &constraints {
+            if !seen_versions.insert(c.version()) {
+                duplicate_versions
+                    .get_or_insert_default()
+                    .insert(c.version().to_string());
+            }
+        }
+        if let Some(duplicate_versions) = duplicate_versions {
+            return Err(VlsError::DuplicateConstraintVersions(duplicate_versions));
+        }
+
+        if constraints.len() == 1 && matches!(constraints[0].comparator(), Comparator::Equal) {
+            return Err(VlsError::SingleVersionNotAllowed(
+                constraints[0].version().to_string(),
+            ));
+        }
+
+        Ok(Self { constraints })
     }
 
     /// Return the [`Containment`] of the given `version` in this specifier.
@@ -257,27 +300,7 @@ impl FromStr for Vls {
             return Err(VlsError::InvalidConstraints(constraint_errors));
         }
 
-        // Check for duplicate constraints
-        let mut seen_versions: HashSet<&VersionString> = HashSet::new();
-        let mut duplicate_versions: Option<BTreeSet<String>> = None;
-        for c in &constraints {
-            if !seen_versions.insert(c.version()) {
-                duplicate_versions
-                    .get_or_insert_default()
-                    .insert(c.version().to_string());
-            }
-        }
-        if let Some(duplicate_versions) = duplicate_versions {
-            return Err(VlsError::DuplicateConstraintVersions(duplicate_versions));
-        }
-
-        if constraints.len() == 1 && matches!(constraints[0].comparator(), Comparator::Equal) {
-            return Err(VlsError::SingleVersionNotAllowed(
-                constraints[0].version().to_string(),
-            ));
-        }
-
-        Ok(Self { constraints })
+        Self::from_constraints(constraints)
     }
 }
 
