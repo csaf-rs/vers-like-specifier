@@ -34,6 +34,9 @@ use std::str::FromStr;
 /// There currently is no "official" grammar for VERS-like specifier / the `<constraints>` part of
 /// VERS. This is a best-effort attempt used for this library.
 ///
+/// Literal whitespace is not part of the grammar and is never trimmed, so it is rejected, including
+/// around `|` and comparators. A space within a version must be percent-encoded as `%20`.
+///
 /// # Examples
 ///
 /// ```
@@ -119,8 +122,8 @@ impl Vls {
     /// Note that a [`Vls`] cannot contain two constraints with the same version string (regardless
     /// of comparator), so at most one constraint can ever match `version` exactly.
     ///
-    /// Surrounding whitespace in `version` is stripped before comparing, matching the behavior
-    /// of the constraints a `Vls` is parsed from (which never contain whitespace).
+    /// Surrounding whitespace in `version` is stripped before comparing, since a `Vls` never contains
+    /// whitespace. Whitespace within `version` is not stripped.
     ///
     /// # Examples
     ///
@@ -209,9 +212,16 @@ impl FromStr for Vls {
     type Err = VlsError;
 
     /// Try to parse the provided string as [Vls].
+    ///
+    /// The first failing check determines the error:
+    /// 1. Blank input → [`VlsError::EmptyInput`]; a lone `*` → [`VlsError::ForbiddenAnyUsed`].
+    /// 2. A character outside the constraints grammar → [`VlsError::InvalidCharacters`]. Whitespace passes this check.
+    /// 3. Each `|`-separated segment is parsed as a [`Constraint`]. Empty segments or versions and invalid
+    ///    version characters, including any literal whitespace, → [`VlsError::InvalidConstraints`].
+    /// 4. Duplicate versions, regardless of comparator → [`VlsError::DuplicateConstraintVersions`].
+    /// 5. A single constraint with the implicit `=` comparator → [`VlsError::SingleVersionNotAllowed`].
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // Strip surrounding whitespace; literal whitespace remaining within a constraint or
-        // version (after trimming) is rejected further down as an invalid character.
+        // Blank and wildcard checks ignore surrounding whitespace; all other checks see the raw input.
         let trimmed = s.trim();
 
         // If the string is empty, return an error
@@ -229,17 +239,7 @@ impl FromStr for Vls {
             return Err(VlsError::InvalidCharacters(invalid));
         }
 
-        let parts: Vec<&str> = trimmed.split('|').map(str::trim).collect();
-        // Reject any character that is not part of the 'constraints' grammar. Whitespace is
-        // always permitted at this level (it is insignificant anywhere outside of a version
-        // string), so any invalid whitespace *within* a version string is instead caught later,
-        // when each constraint's version string is parsed and validated on its own.
-        let joined = parts.join("|");
-        if let Some(invalid) =
-            collect_invalid_characters(&joined, VlsSpecialCharSet::ConstraintsString)
-        {
-            return Err(VlsError::InvalidCharacters(invalid));
-        }
+        let parts: Vec<&str> = s.split('|').collect();
 
         // Parse the constraints, generating parsed Constraint or ConstraintErrors for each
         let mut constraints: Vec<Constraint> = Vec::with_capacity(parts.len());

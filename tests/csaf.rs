@@ -11,8 +11,6 @@ use vers_like_specifier::{ConstraintError, Vls, VlsError};
 #[case(">1.2.0|<2.4.0")]
 #[case(">1.2.0|<=2.1.0")]
 #[case(">=2.4.0|<4.2.0")]
-// Here, whitespace is fine, discuss TODO.
-#[case("<= 2024.04")]
 #[case("<V3.1.2.2")]
 #[case("<=2024.04")]
 #[case(">abc|<=def")]
@@ -34,8 +32,10 @@ fn parse_valid_csaf_version_strings(#[case] input: &str) {
 #[rstest]
 // Intended, should report "<" only though TODO.
 #[case("all versions < 4.2.0", VlsError::InvalidConstraints(vec![ConstraintError::InvalidConstraintVersionCharacters(vec![' ', '<'])]))]
-// Intended to be false, but recent discussions on vls pointed at white space being fine, so this might be subject to change TODO.
+// Whitespace is not allowed within a VERS version (VERS spec 5.3.3.2).
 #[case("all versions", VlsError::InvalidConstraints(vec![ConstraintError::InvalidConstraintVersionCharacters(vec![' '])]))]
+// CSAF 2.1 mandatory test 6-1-50-04: "<=2024.04" is the canonical form, the space is not allowed.
+#[case("<= 2024.04", VlsError::InvalidConstraints(vec![ConstraintError::InvalidConstraintVersionCharacters(vec![' '])]))]
 // Intended, should report "<=" only though TODO.
 #[case("> abc and <= def", VlsError::InvalidConstraints(vec![ConstraintError::InvalidConstraintVersionCharacters(vec![' ', '<', '='])]))]
 // Intended, should report the "<" only though TODO.
