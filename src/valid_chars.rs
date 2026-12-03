@@ -58,8 +58,8 @@ pub fn format_invalid_characters(chars: &[char]) -> String {
 /// Collects characters from `input` that are **not** ASCII-alphanumeric and **not** considered
 /// valid punctuation for `special_charset`, returning them sorted and deduplicated.
 ///
-/// Whitespace is always considered valid at this level, as it is permitted everywhere in a vls
-/// string except within a version string itself.
+/// Whitespace is accepted at this level and rejected later, when the version string containing it
+/// is validated, so that it is reported as an invalid version character.
 ///
 /// For VersionString, validation is delegated to `collect_invalid_version_characters`, which
 /// is aware of well-formed percent-encoded triplets.

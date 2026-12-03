@@ -98,6 +98,29 @@ fn parse_empty_version_is_error(#[case] input: &str, #[case] expected_count: usi
 }
 
 #[rstest]
+#[case::leading_whitespace(" >=1.0")]
+#[case::trailing_whitespace(">=1.0 ")]
+#[case::whitespace_around_pipe(">=1.0 | <=2.0")]
+#[case::whitespace_before_implicit_equal_version("  1.0  |  2.0   ")]
+#[case::tab_in_version(">=1.0\t")]
+#[case::newline_in_version("<=2024.04\n")]
+fn parse_literal_whitespace_is_error(#[case] input: &str) {
+    let err = input.parse::<Vls>().unwrap_err();
+    assert!(matches!(err, VlsError::InvalidConstraints(_)));
+}
+
+#[test]
+fn parse_whitespace_after_comparator_is_error() {
+    let err = ">= 1.0".parse::<Vls>().unwrap_err();
+    assert_eq!(
+        err,
+        VlsError::InvalidConstraints(vec![ConstraintError::InvalidConstraintVersionCharacters(
+            vec![' ']
+        )])
+    );
+}
+
+#[rstest]
 #[case::bare_explicit_equals("=", vec![vec!['=']])]
 #[case::explicit_equals("=3.2.1", vec![vec!['=']])]
 #[case::equals_in_version(">=1.0=2", vec![vec!['=']])]
