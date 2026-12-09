@@ -783,6 +783,7 @@ dependencies = [
  "rstest",
  "serde",
  "serde-wasm-bindgen",
+ "serde_json",
  "strum",
  "thiserror",
  "tsify",
