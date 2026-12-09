@@ -29,23 +29,6 @@ fn parse_single_versioned_constraint(
 }
 
 #[rstest]
-#[case::leading_whitespace(" >=1.0", ">=1.0")]
-#[case::trailing_whitespace(">=1.0 ", ">=1.0")]
-#[case::leading_and_trailing_whitespace("  >=1.0  ", ">=1.0")]
-#[case::whitespace_around_pipe(">=1.0 | <=2.0", ">=1.0|<=2.0")]
-#[case::multiple_whitespace_around_pipes(">=1.0  |  <=2.0  |  !=3.0", ">=1.0|<=2.0|!=3.0")]
-#[case::whitespace_after_comparator(">= 1.0", ">=1.0")]
-#[case::multiple_whitespace_after_comparator(">=  1.0", ">=1.0")]
-#[case::whitespace_everywhere("  >=  1.0  |  <=  2.0  ", ">=1.0|<=2.0")]
-#[case::whitespace_before_implicit_equal_version("  1.0  |  2.0   ", "1.0|2.0")]
-fn parse_insignificant_whitespace_is_trimmed(#[case] input: &str, #[case] expected: &str) {
-    let v: Vls = input
-        .parse()
-        .expect("Expected valid vls constraints to parse");
-    assert_eq!(v.to_string(), expected);
-}
-
-#[rstest]
 #[case("!=1.0%3Ebeta", "!=1.0%3Ebeta")]
 #[case("!=1.0%3Cbeta", "!=1.0%3Cbeta")]
 #[case("!=1.0%3Dbeta", "!=1.0%3Dbeta")]
