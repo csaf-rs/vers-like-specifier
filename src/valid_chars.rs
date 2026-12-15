@@ -58,8 +58,9 @@ pub fn format_invalid_characters(chars: &[char]) -> String {
 /// Collects characters from `input` that are **not** ASCII-alphanumeric and **not** considered
 /// valid punctuation for `special_charset`, returning them sorted and deduplicated.
 ///
-/// Whitespace is accepted at this level and rejected later, when the version string containing it
-/// is validated, so that it is reported as an invalid version character.
+/// Whitespace alone is accepted at this level and rejected later, when the version string containing it
+/// is validated, so that it is reported as an invalid version character. If other invalid characters
+/// are present, the whitespace characters are reported together with them.
 ///
 /// For VersionString, validation is delegated to `collect_invalid_version_characters`, which
 /// is aware of well-formed percent-encoded triplets.
@@ -75,14 +76,12 @@ pub fn collect_invalid_characters(
 
     let mut invalid: Vec<char> = input
         .chars()
-        .filter(|ch| {
-            !(ch.is_ascii_alphanumeric()
-                || special_charset.is_valid_punctuation(*ch)
-                || ch.is_whitespace())
-        })
+        .filter(|ch| !(ch.is_ascii_alphanumeric() || special_charset.is_valid_punctuation(*ch)))
         .collect();
 
-    if invalid.is_empty() {
+    // Whitespace on its own is accepted here and rejected later, when the version string containing
+    // it is validated. It is only reported if other invalid characters are present.
+    if invalid.iter().all(|ch| ch.is_whitespace()) {
         return None;
     }
 

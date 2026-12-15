@@ -4,8 +4,6 @@ use vers_like_specifier::{ConstraintError, Vls, VlsError};
 
 #[rstest]
 #[case::empty("")]
-#[case::only_whitespace(" ")]
-#[case::only_multi_whitespace("   ")]
 fn parse_empty_string_is_error(#[case] input: &str) {
     let err = input.parse::<Vls>().unwrap_err();
     assert!(matches!(err, VlsError::EmptyInput));
@@ -42,6 +40,12 @@ fn parse_single_version_is_error(#[case] input: &str) {
 #[case::star_before_version_string(">=*1.0", vec!['*'])]
 #[case::star_before_comparator("*>=1.0*", vec!['*'])]
 #[case::star_and_unicode("*1.0café", vec!['*', 'é'])]
+#[case::space_before_wildcard(" *", vec![' ', '*'])]
+#[case::space_after_wildcard("* ", vec![' ', '*'])]
+#[case::space_around_wildcard("  *  ", vec![' ', '*'])]
+#[case::tab_and_wildcard("\t*", vec!['\t', '*'])]
+#[case::whitespace_and_star_in_constraint(">=1.0 *", vec![' ', '*'])]
+#[case::whitespace_and_unicode("café bar", vec![' ', 'é'])]
 fn parse_invalid_constraints_chars_is_error(
     #[case] input: &str,
     #[case] expected_chars: Vec<char>,
@@ -107,6 +111,22 @@ fn parse_empty_version_is_error(#[case] input: &str, #[case] expected_count: usi
 fn parse_literal_whitespace_is_error(#[case] input: &str) {
     let err = input.parse::<Vls>().unwrap_err();
     assert!(matches!(err, VlsError::InvalidConstraints(_)));
+}
+
+#[rstest]
+#[case::single_space(" ", vec![' '])]
+#[case::multiple_spaces("   ", vec![' '])]
+#[case::tab("\t", vec!['\t'])]
+#[case::newline("\n", vec!['\n'])]
+#[case::tab_and_space(" \t", vec!['\t', ' '])]
+fn parse_whitespace_only_is_error(#[case] input: &str, #[case] expected_chars: Vec<char>) {
+    let err = input.parse::<Vls>().unwrap_err();
+    assert_eq!(
+        err,
+        VlsError::InvalidConstraints(vec![ConstraintError::InvalidConstraintVersionCharacters(
+            expected_chars
+        )])
+    );
 }
 
 #[test]
