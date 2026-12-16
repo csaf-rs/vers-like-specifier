@@ -89,6 +89,22 @@ cargo bench
 
 The `vls_parse` group measures parsing throughput for 100 to 100,000 constraints.
 
+## Releasing
+
+Pushing a `vX.Y.Z` tag starts the `build` workflow. It publishes to crates.io and npm, and then its `github-release` job creates the GitHub release. The release notes are the matching section of [CHANGELOG.md](CHANGELOG.md).
+
+1. In a PR, rename `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z - YYYY-MM-DD` and add an empty `## Unreleased` section above it. Set `version` in `Cargo.toml` to `X.Y.Z` (`cargo check` updates `Cargo.lock`).
+2. Squash merge the PR into `main`.
+3. Tag the squash commit on `main` and push the tag:
+
+   ```sh
+   git checkout main && git pull
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+You don't need to create the release by hand. The workflow creates it and replaces any existing release for the tag. The job fails if the tag is not on `main` or if `CHANGELOG.md` has no section for the version.
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
