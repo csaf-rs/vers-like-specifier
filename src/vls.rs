@@ -257,23 +257,21 @@ impl FromStr for Vls {
     /// Try to parse the provided string as [Vls].
     ///
     /// The first failing check determines the error:
-    /// 1. Blank input → [`VlsError::EmptyInput`]; a lone `*` → [`VlsError::ForbiddenAnyUsed`].
-    /// 2. A character outside the constraints grammar → [`VlsError::InvalidCharacters`]. Whitespace passes this check.
+    /// 1. Empty input → [`VlsError::EmptyInput`]; exactly `*` → [`VlsError::ForbiddenAnyUsed`].
+    /// 2. A character outside the constraints grammar → [`VlsError::InvalidCharacters`]. Whitespace alone passes this
+    ///    check, but is listed together with the other characters if there are any.
     /// 3. Each `|`-separated segment is parsed as a [`Constraint`]. Empty segments or versions and invalid
     ///    version characters, including any literal whitespace, → [`VlsError::InvalidConstraints`].
     /// 4. Duplicate versions, regardless of comparator → [`VlsError::DuplicateConstraintVersions`].
     /// 5. A single constraint with the implicit `=` comparator → [`VlsError::SingleVersionNotAllowed`].
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        // Blank and wildcard checks ignore surrounding whitespace; all other checks see the raw input.
-        let trimmed = s.trim();
-
         // If the string is empty, return an error
-        if trimmed.is_empty() {
+        if s.is_empty() {
             return Err(VlsError::EmptyInput);
         }
 
         // If the string is a single wildcard, return an error
-        if trimmed == "*" {
+        if s == "*" {
             return Err(VlsError::ForbiddenAnyUsed);
         }
 

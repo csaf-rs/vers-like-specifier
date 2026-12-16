@@ -4,17 +4,12 @@ use vers_like_specifier::{VersionString, Vls};
 #[rstest]
 #[case::empty("\"\"")]
 #[case::only_whitespace("\"   \"")]
+#[case::surrounding_whitespace("\"  1.0  \"")]
 #[case::invalid_character("\"1.0 beta\"")]
 #[case::bare_reserved_character("\"1.0>2\"")]
 #[case::malformed_percent_escape("\"1.0%zz\"")]
 fn deserialize_invalid_version_string_is_error(#[case] input: &str) {
     assert!(serde_json::from_str::<VersionString>(input).is_err());
-}
-
-#[test]
-fn deserialize_version_string_trims_whitespace() {
-    let version: VersionString = serde_json::from_str("\"  1.0  \"").unwrap();
-    assert_eq!(version.as_str(), "1.0");
 }
 
 #[rstest]
